@@ -13,6 +13,7 @@ change how PROG is found.
 """
 
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -121,8 +122,10 @@ def test_07_long_format_files(tree):
     out, err, code = run("-l")
     lines = out.splitlines()
 
+    assert len(lines) == 4
     assert lines[0] == f"-rw-r--r--        0 {WHEN} Banana"
     assert lines[1] == f"-rw-r--r--        5 {WHEN} apple"
+    assert lines[2] == f"-rw-r--r--        4 {WHEN} notes.txt"
     assert err == ""
     assert code == 0
 
@@ -131,8 +134,9 @@ def test_08_long_format_directory(tree):
     out, err, code = run("-l")
     lines = out.splitlines()
 
+    assert len(lines) == 4
     assert lines[3].startswith("drwxr-xr-x ")
-    assert lines[3].endswith(f"{WHEN} sub")
+    assert lines[3].endswith(f" {WHEN} sub")
     assert err == ""
     assert code == 0
 
@@ -189,3 +193,154 @@ def test_16_multiple_paths(tree):
     assert out == ""
     assert "usage:" in err
     assert code == 2
+
+
+@pytest.mark.parametrize("option", ["-h", "--all"])
+def test_17_unsupported_options(tree, option):
+    out, err, code = run(option)
+    assert out == ""
+    assert "usage" in err
+    assert code == 2
+
+
+@pytest.mark.parametrize("options", [(), ("-l",)])
+def test_18_error_uses_os_reason(tree, options):
+    path = "apple/child"
+    with pytest.raises(OSError) as caught:
+        os.stat(path)
+    out, err, code = run(*options, path)
+    assert out == ""
+    assert err == f"lsp: {path}: {caught.value.strerror}\n"
+    assert code == 1
+
+
+@pytest.mark.parametrize("options", [(), ("-a", "-r"), ("-l",), ("-a", "-l", "-r")])
+def test_19_file_argument_spelling_and_options(tree, options):
+    out, err, code = run(*options, "./apple")
+    expected = f"-rw-r--r--        5 {WHEN} ./apple\n" if "-l" in options else "./apple\n"
+    assert out == expected
+    assert err == ""
+    assert code == 0
+
+
+def assert_long_listing(tree, out, names):
+    """Check metadata from the filesystem, without asserting directory sizes."""
+    lines = out.splitlines()
+    assert len(lines) == len(names)
+    for line, name in zip(lines, names):
+        info = os.stat(tree / name)
+        mode = stat.filemode(info.st_mode)
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(info.st_mtime))
+        if stat.S_ISDIR(info.st_mode):
+            assert line.startswith(f"{mode} ")
+            assert line.endswith(f" {when} {name}")
+        else:
+            assert line == f"{mode} {info.st_size:8d} {when} {name}"
+
+
+def test_20_all_long_format(tree):
+    out, err, code = run("-al")
+    assert_long_listing(tree, out, [".", "..", ".hidden", "Banana", "apple", "notes.txt", "sub"])
+    assert err == ""
+    assert code == 0
+
+
+def test_21_long_reverse_format(tree):
+    out, err, code = run("-lr")
+    assert_long_listing(tree, out, ["sub", "notes.txt", "apple", "Banana"])
+    assert err == ""
+    assert code == 0
+
+
+def test_22_repeated_long_and_reverse_options(tree):
+    out, err, code = run("-llrr")
+    assert_long_listing(tree, out, ["sub", "notes.txt", "apple", "Banana"])
+    assert err == ""
+    assert code == 0
+
+
+def test_23_size_counts_bytes(tree):
+    path = tree / "utf8.txt"
+    content = "é🙂".encode("utf-8")
+    path.write_bytes(content)
+    os.chmod(path, 0o644)
+    os.utime(path, (STAMP, STAMP))
+    out, err, code = run("-l", "utf8.txt")
+    assert out == f"-rw-r--r-- {len(content):8d} {WHEN} utf8.txt\n"
+    assert err == ""
+    assert code == 0
+
+
+def test_24_size_field_widens(tree):
+    path = tree / "large.bin"
+    size = 100_000_000
+    # A sparse file exercises a nine-digit size without writing its contents.
+    with path.open("wb") as stream:
+        stream.truncate(size)
+    os.chmod(path, 0o644)
+    os.utime(path, (STAMP, STAMP))
+    out, err, code = run("-l", "large.bin")
+    assert out == f"-rw-r--r-- {size:8d} {WHEN} large.bin\n"
+    assert err == ""
+    assert code == 0
+
+
+@pytest.mark.parametrize("options", [(), ("-l",)])
+def test_25_unreadable_directory(tree, options):
+    path = tree / "denied"
+    path.mkdir()
+    os.chmod(path, 0)
+    try:
+        try:
+            os.listdir(path)
+        except PermissionError as error:
+            reason = error.strerror
+        else:
+            pytest.skip("This environment can list a mode-000 directory (e.g. root).")
+        out, err, code = run(*options, "denied")
+        assert out == ""
+        assert err == f"lsp: denied: {reason}\n"
+        assert code == 1
+    finally:
+        os.chmod(path, 0o755)
+
+
+def test_26_long_format_uses_directory_argument(tree):
+    path = tree / "sub" / "apple"
+    content = b"nested content"
+    path.write_bytes(content)
+    os.chmod(path, 0o640)
+    os.utime(path, (STAMP, STAMP))
+    out, err, code = run("sub")
+    assert out == "apple\n"
+    assert err == ""
+    assert code == 0
+    out, err, code = run("-l", "sub")
+    assert out == f"-rw-r----- {len(content):8d} {WHEN} apple\n"
+    assert err == ""
+    assert code == 0
+
+
+def test_27_long_metadata_permission_error(tree):
+    path = tree / "unsearchable"
+    path.mkdir()
+    (path / "entry").write_text("x")
+    # Read permission permits listing names; missing execute permission blocks stat.
+    os.chmod(path, 0o400)
+    try:
+        try:
+            os.listdir(path)
+        except PermissionError:
+            pytest.skip("This environment cannot list a directory without search permission.")
+        try:
+            os.stat(path / "entry")
+        except PermissionError as error:
+            reason = error.strerror
+        else:
+            pytest.skip("This environment can stat entries without search permission (e.g. root).")
+        out, err, code = run("-l", "unsearchable")
+        assert out == ""
+        assert err == f"lsp: unsearchable: {reason}\n"
+        assert code == 1
+    finally:
+        os.chmod(path, 0o755)

@@ -6,7 +6,7 @@ EC602 Design by Software, Fall 2026, Track 1
 
 **Repository:** [levitatting/EC602, ec602-final-23-33](https://github.com/levitatting/EC602/tree/ec602-final-23-33)  
 **Implementation reviewed:** [8f15f9b](https://github.com/levitatting/EC602/commit/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc)  
-**Demonstration:** Recorded; video sharing link to be added before submission.
+**Demonstration:** [Watch the demo video on Google Drive](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)
 
 ## 1. Project scope
 
@@ -74,4 +74,4 @@ Live publication and downloading through the application's GitHub and ClawHub in
 
 Imported Markdown is preserved, but the structured procedure data and triggers needed for later merges are not fully retained. A subsequent distillation merge can therefore lose original steps; preserving this information remains unfinished. Earlier ingestion history also cannot be reconstructed from a single surviving timestamp, so the program does not invent legacy events.
 
-**Video link:** Pending. The demonstration has been recorded; its sharing URL must be added here before submission.
+**Video link:** [Watch the demo video on Google Drive](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)

@@ -18,7 +18,7 @@ We extended Thread-to-Skill, a Python CLI that converts conversation threads int
 
 The `t2s publish` command prepares `SKILL.md`, `metadata.json`, and `README.md`. GitHub publication defaults to private; public publication and inclusion of source references require explicit options. ClawHub publication requires public visibility. Bundle checks detect some sensitive content, and `--dry-run` previews the target, visibility, and files without remote execution.
 
-The `t2s import` command retrieves a compatible bundle, validates required files and metadata, sanitizes metadata, saves the skill, and registers it in SQLite. Duplicate slugs are rejected. Imported skills count toward the workspace skill total, but have no indexed local source threads for attribution and create no ingestion or distillation events. Live platform interoperability remains unverified.
+The `t2s import` command retrieves a compatible bundle, validates required files and metadata, sanitizes metadata, saves the skill, and registers it in SQLite. Duplicate slugs are rejected. Imported skills count toward the workspace skill total, but have no indexed local source threads for attribution and create no ingestion or distillation events.
 
 ### Issue #33: Workspace statistics
 
@@ -30,7 +30,7 @@ The timeline covers the current and previous eleven local ISO weeks, including z
 
 ### Decision 1: Prepare a publication plan before remote execution
 
-Combining bundle construction and upload would make preparation and remote side effects harder to inspect independently. We use `prepare_publish` to build a local plan and invoke external tools only when `dry_run` is false. Private GitHub defaults and explicit public/reference options support review before sharing. This makes preparation testable without credentials. However, local previews and mocked commands do not establish live platform compatibility; separate integration testing remains necessary. [Publishing implementation](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/src/thread_to_skill/cli.py#L567-L600)
+Combining bundle construction and upload would make preparation and remote side effects harder to inspect independently. We use `prepare_publish` to build a local plan and invoke external tools only when `dry_run` is false. Private GitHub defaults and explicit public/reference options support review before sharing. This makes preparation testable without credentials. [Publishing implementation](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/src/thread_to_skill/cli.py#L567-L600)
 
 ### Decision 2: Count operations using events
 
@@ -38,7 +38,9 @@ We could have grouped threads by their existing latest-ingestion timestamp, but 
 
 ## 4. Verification and reproducibility
 
-The combined suite passed **90 tests**: 38 original tests, 34 publishing/importing tests, and 18 statistics tests. The documented local verification used arm64 macOS and CPython 3.14.10. Tests cover bundle and import validation, visibility, duplicates, source/channel attribution, repeated operations, partial failures, SQLite rollback, and ISO-week boundaries. External platform commands are mocked. [Verification record](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/FINALIZATION_REPORT.md)
+The combined suite passed **90 tests**: 38 original tests, 34 publishing/importing tests, and 18 statistics tests. The documented local verification used arm64 macOS and CPython 3.14.10. Tests cover bundle and import validation, visibility, duplicates, source/channel attribution, repeated operations, partial failures, SQLite rollback, and ISO-week boundaries. The automated suite mocks external platform commands. [Verification record](FINALIZATION_REPORT.md)
+
+**Live GitHub verification.** A separate run used `t2s publish` to upload a synthetic skill bundle to a new private GitHub repository and `t2s import` to download it into a fresh workspace. The bundle contained `SKILL.md`, `metadata.json`, and `README.md`. A `cmp` check confirmed that the imported `SKILL.md` matched a separate download from the GitHub API byte for byte. `t2s validate` checked one skill and reported zero errors. [Live test commands](README.md#optional-live-github-upload-and-download)
 
 Separate presentation checks run two unchanged feature acceptance tests against original baseline `f016d9d` and the final implementation: both fail on the original and pass on the final. A third test reproduces the timeline bug in intermediate version `3a2f0c4`. These three checks are **additional to the 90 project tests**.
 
@@ -70,7 +72,7 @@ One early AI-assisted implementation counted each thread using only its latest i
 
 ## 7. Remaining work
 
-Live publication and downloading through the application's GitHub and ClawHub integrations remain unverified. Imports require compatible metadata, and sensitive-content checks are not exhaustive.
+Live skill publishing and downloading through ClawHub remain unverified. Imports require compatible metadata, and sensitive-content checks are not exhaustive.
 
 Imported Markdown is preserved, but the structured procedure data and triggers needed for later merges are not fully retained. A subsequent distillation merge can therefore lose original steps; preserving this information remains unfinished. Earlier ingestion history also cannot be reconstructed from a single surviving timestamp, so the program does not invent legacy events.
 

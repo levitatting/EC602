@@ -15,6 +15,9 @@ The final checkout was verified on arm64 macOS with uv 0.13.12 and CPython 3.14.
 | `uv run python examples/demo_publish.py` | Completed GitHub and ClawHub publication previews and displayed import help. |
 | `uv run python examples/demo_stats.py` | Showed two current threads, two skills, three recorded ingestions, and three recorded skill saves. Both skills validated with zero errors. |
 | `bash presentation_demo/run_demo.sh check --after "$EC602_FINAL_REPO"` | `REHEARSAL CHECK PASSED`. All 120 snapshot checksums matched. Two feature checks and one history regression produced the expected failure in their historical snapshots and passed on the combined checkout. These checks are separate from the 90 project tests. |
+| Live GitHub `t2s publish` and `t2s import` | Uploaded a synthetic bundle to a new private GitHub repository and downloaded it into a fresh workspace. The imported `SKILL.md` matched an independent GitHub API download byte for byte. `t2s validate` checked one skill with zero errors. |
+
+The live GitHub check ran separately from the 90 automated tests and the offline publishing example. [Live test commands](README.md#optional-live-github-upload-and-download)
 
 The original [Issue #23 results](contributions/issue23/review/final_tests.txt), [Issue #33 results](contributions/issue33/review/proposal-alignment/full-unittest.log), and [archived combined results](contributions/combined/review/combined_tests.txt) document earlier runs. The two standalone versions ran 72 and 56 tests, respectively.
 
@@ -24,4 +27,8 @@ The combined project was pushed to the public GitHub repository `levitatting/EC6
 
 ## Open items
 
-Live skill publishing and downloading by the application through GitHub and ClawHub remain unverified. The test suite uses mocked external tools, and the publishing example uses dry runs. Merging into a previously imported skill can lose the original steps and triggers. The demo video link is pending.
+Live skill publishing and downloading through ClawHub remain unverified. Merging into a previously imported skill can lose the original steps and triggers.
+
+## Demo video
+
+[Watch the demo video on Google Drive](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)

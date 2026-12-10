@@ -6,7 +6,9 @@ EC602 Design by Software, Fall 2026, Track 1
 
 **Repository:** [levitatting/EC602, ec602-final-23-33](https://github.com/levitatting/EC602/tree/ec602-final-23-33)  
 **Implementation reviewed:** [8f15f9b](https://github.com/levitatting/EC602/commit/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc)  
-**Demonstration:** [Watch the demo video on Google Drive](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)
+**Demonstration:** [Recorded Project Demonstration (Google Drive)](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)
+
+**Presentation:** [Final Project Slides (Google Drive)](https://docs.google.com/presentation/d/1RjRpfeK5qeeMoDe84XHdfrHTFLHqh0qP/edit?usp=sharing&ouid=113619147820945523891&rtpof=true&sd=true)
 
 ## 1. Project scope
 
@@ -30,11 +32,11 @@ The timeline covers the current and previous eleven local ISO weeks, including z
 
 ### Decision 1: Prepare a publication plan before remote execution
 
-Combining bundle construction and upload would make preparation and remote side effects harder to inspect independently. We use `prepare_publish` to build a local plan and invoke external tools only when `dry_run` is false. Private GitHub defaults and explicit public/reference options support review before sharing. This makes preparation testable without credentials. [Publishing implementation](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/src/thread_to_skill/cli.py#L567-L600)
+Combining bundle construction and upload would make preparation and remote side effects harder to inspect independently. We use `prepare_publish` to build a local plan and invoke external tools only when `dry_run` is false. Private GitHub defaults and explicit public/reference options support review before sharing. This makes preparation testable without credentials. [Publishing implementation](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/src/thread_to_skill/cli.py)
 
 ### Decision 2: Count operations using events
 
-We could have grouped threads by their existing latest-ingestion timestamp, but re-ingestion overwrites that timestamp and removes earlier activity from the timeline. We chose an event record for each successful thread ingestion. The thread index update and event insertion share one SQLite transaction, so these two database writes succeed or fail together. Existing distillation events count successful new skill and merge saves. This preserves repeated activity without duplicating current objects. It adds event records and cannot recover legacy ingestion history that was never recorded. [Thread and event transaction](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/src/thread_to_skill/store.py#L107-L142)
+We could have grouped threads by their existing latest-ingestion timestamp, but re-ingestion overwrites that timestamp and removes earlier activity from the timeline. We chose an event record for each successful thread ingestion. The thread index update and event insertion share one SQLite transaction, so these two database writes succeed or fail together. Existing distillation events count successful new skill and merge saves. This preserves repeated activity without duplicating current objects. It adds event records and cannot recover legacy ingestion history that was never recorded. [Thread and event transaction](https://github.com/levitatting/EC602/blob/8f15f9b7ccc7c9fb32e9e6f255d344f26628bfcc/src/thread_to_skill/store.py)
 
 ## 4. Verification and reproducibility
 
@@ -66,14 +68,16 @@ One early AI-assisted implementation counted each thread using only its latest i
 
 ## 6. Member contributions
 
-**Zhenyu Shi** developed the publishing/importing CLI, bundle handling, and associated tests, and worked on source/channel statistics, CLI options, and tests for Issue #33.
+Both team members contributed equally to the project, with a 50/50 distribution of overall effort. We collaborated on the design, implementation, testing, documentation, and integration of Issues #23 and #33.
 
-**Yiyang Hong** developed event-based timeline counting, empty-workspace handling, and regression tests, and worked on statistics documentation, final integration verification, and the code demonstration.
+**Zhenyu Shi (50%)**: Focused on the publishing and importing CLI, skill bundle handling, privacy safeguards, and associated tests. Also contributed to workspace statistics, project documentation, and the final presentation.
+
+**Yiyang Hong (50%)**: Focused on workspace statistics, event-based timeline counting, empty-workspace handling, and regression tests. Also contributed to final integration, verification, and the code demonstration.
+
+Both members participated in the final project review and recorded demonstration.
 
 ## 7. Remaining work
 
 Live skill publishing and downloading through ClawHub remain unverified. Imports require compatible metadata, and sensitive-content checks are not exhaustive.
 
 Imported Markdown is preserved, but the structured procedure data and triggers needed for later merges are not fully retained. A subsequent distillation merge can therefore lose original steps; preserving this information remains unfinished. Earlier ingestion history also cannot be reconstructed from a single surviving timestamp, so the program does not invent legacy events.
-
-**Video link:** [Watch the demo video on Google Drive](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)

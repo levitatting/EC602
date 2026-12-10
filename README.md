@@ -75,22 +75,71 @@ It is not a summary. It is a reusable operating procedure.
 
 ## EC602 final project reproduction
 
-**Fall 2026 · Track 1 · Yiyang Hong and Zhenyu Shi.** The final branch contains both Issue #23 (skill publishing and importing) and Issue #33 (source, channel, and timeline statistics). [EC602 final branch](https://github.com/levitatting/EC602/tree/ec602-final-23-33)
+### Copy into the course submission page
 
-With Git and uv installed, run the following in Bash or zsh on macOS.
+[Final report](https://github.com/levitatting/EC602/blob/ec602-final-23-33/REPORT.md) · [Demo video](https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing)
 
-```bash
+```text
+Thread-to-Skill · EC602 Track 1 · Yiyang Hong and Zhenyu Shi
+
+Final branch (Issues #23 and #33)
+https://github.com/levitatting/EC602/tree/ec602-final-23-33
+
+Final report
+https://github.com/levitatting/EC602/blob/ec602-final-23-33/REPORT.md
+
+Demo video
+https://drive.google.com/file/d/1pTd_OEcG0lqNBTT4nOgEkCsX-JT2J2Cx/view?usp=sharing
+
+Run these commands in Bash or zsh on macOS with Git and uv installed.
 git clone --branch ec602-final-23-33 --single-branch https://github.com/levitatting/EC602.git thread-to-skill-ec602
 cd thread-to-skill-ec602
 uv sync
 uv run python -m unittest discover -s tests -v
-uv run python examples/demo_publish.py
 uv run python examples/demo_stats.py
-export EC602_FINAL_REPO="$(pwd -P)"
-bash presentation_demo/run_demo.sh check --after "$EC602_FINAL_REPO"
+bash presentation_demo/run_demo.sh check --after "$(pwd -P)"
+
+All 90 automated tests passed. The offline rehearsal passed its before-and-after checks.
+A separate live GitHub test uploaded a synthetic skill bundle to a private test repository and downloaded it into a fresh workspace. The imported SKILL.md matched the GitHub copy byte for byte and validated with zero errors.
+
+Optional live GitHub test commands
+https://github.com/levitatting/EC602/tree/ec602-final-23-33#optional-live-github-upload-and-download
 ```
 
-The combined suite passed **90 tests** on December 9, 2026. The examples and rehearsal use synthetic data, dry-run publication, and mocked remote operations. The rehearsal includes the historical failure and corrected behavior for repeated ingestions across weeks. [Final report](REPORT.md) · [Demo walkthrough](DEMO.md) · [Verification results](FINALIZATION_REPORT.md)
+### Optional live GitHub upload and download
+
+The recorded demo and the offline rehearsal show publication previews and simulated remote import. On December 9, 2026, a separate live run used `t2s publish` and `t2s import` against GitHub. The private repository contained `SKILL.md`, `metadata.json`, and `README.md`. The imported `SKILL.md` matched a separate download from the GitHub API byte for byte. The imported skill validated with zero errors. The provenance warning reflects the exclusion of source conversation references from the bundle.
+
+Run the block from the cloned project root after `uv sync`. It requires GitHub CLI, permission to create a private repository, and a Git author name and email that are available to new repositories. Use `gh auth login` to sign in and `gh auth setup-git` to configure Git if needed. Each run creates a new private repository containing only the synthetic skill bundle.
+
+```bash
+(
+  set -eu
+  scratch="$(mktemp -d)"
+  account="$(gh api user --jq .login)"
+  test_repo="ec602-t2s-live-$(date -u +%Y%m%d%H%M%S)-$$"
+  slug=ec602-remote-smoke
+
+  uv run t2s --home "$scratch/source" init --provider offline
+  uv run t2s --home "$scratch/source" ingest tests/fixtures/slack-export --format slack
+  uv run t2s --home "$scratch/source" distill latest --provider offline --slug "$slug"
+  uv run t2s --home "$scratch/source" publish "$slug" \
+    --target github --private --org "$account" --repo "$test_repo"
+
+  test "$(gh api "repos/$account/$test_repo" --jq .private)" = true
+  test "$(gh api "repos/$account/$test_repo/contents" --jq 'map(.name) | sort | join(",")')" = 'README.md,SKILL.md,metadata.json'
+  gh api -H 'Accept: application/vnd.github.raw+json' \
+    "repos/$account/$test_repo/contents/SKILL.md" > "$scratch/remote-SKILL.md"
+
+  uv run t2s --home "$scratch/import" init --provider offline
+  uv run t2s --home "$scratch/import" import "$account/$test_repo" --target github
+  cmp "$scratch/remote-SKILL.md" "$scratch/import/skills/$slug/SKILL.md"
+  uv run t2s --home "$scratch/import" validate "$slug"
+  printf 'Verified private GitHub round-trip for %s/%s\n' "$account" "$test_repo"
+)
+```
+
+The combined test count covers the automated suite. The live GitHub check runs separately. Live ClawHub publishing and importing remain unverified. [Offline demo walkthrough](DEMO.md) · [Original verification record](FINALIZATION_REPORT.md)
 
 ---
 
@@ -471,7 +520,4 @@ Run the complete test suite:
 uv run python -m unittest discover -s tests -v
 ```
 
-Remote operations are tested using mocked subprocesses.
-Live GitHub and ClawHub publishing and importing have
-not been verified. Import currently supports compatible
-thread-to-skill bundles containing SKILL.md and metadata.json.
+The automated suite uses mocked subprocesses for remote operations. A separate live GitHub run verified private publication and import of a synthetic skill bundle. Live ClawHub publishing and importing remain unverified. Import supports compatible thread-to-skill bundles containing `SKILL.md` and `metadata.json`. [Live GitHub test](#optional-live-github-upload-and-download)
